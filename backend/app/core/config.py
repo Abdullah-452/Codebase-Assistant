@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     supabase_service_role_key: str | None = None
     hf_api_token: str | None = None
     hf_codellama_model: str = "codellama/CodeLlama-13b-Instruct-hf"
+    groq_api_key: str | None = None
+    groq_model: str = "llama-3.3-70b-versatile"
     embedding_model: str = "microsoft/codebert-base"
     max_chunk_chars: int = 3200
     chunk_overlap_lines: int = 8
