@@ -1,0 +1,47 @@
+body { margin: 0; font-family: Inter, system-ui, sans-serif; background: #f6f7fb; color: #111827; }
+
+.page { min-height: 100vh; display: grid; place-items: start center; padding: 32px; }
+.stack { width: min(720px, 100%); display: flex; flex-direction: column; gap: 24px; }
+
+.card { background: white; border-radius: 24px; padding: 32px; box-shadow: 0 20px 60px rgba(0,0,0,.08); }
+.card h1 { margin: 4px 0 8px; font-size: 1.5rem; }
+.card h2 { margin: 24px 0 12px; font-size: 1rem; font-weight: 700; color: #374151; }
+
+.eyebrow { margin: 0; color: #6366f1; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: .75rem; }
+
+label { display: grid; gap: 8px; margin: 18px 0; font-weight: 650; }
+input, textarea { padding: 12px 14px; border: 1px solid #d1d5db; border-radius: 12px; font: inherit; resize: vertical; }
+input:focus, textarea:focus { outline: 2px solid #6366f1; border-color: transparent; }
+.query-input { line-height: 1.5; }
+
+.row { display: flex; align-items: center; gap: 10px; }
+button { border: 0; border-radius: 12px; padding: 12px 18px; font-weight: 700; background: #111827; color: white; cursor: pointer; font: inherit; }
+button:disabled { opacity: .6; cursor: not-allowed; }
+
+pre { padding: 16px; background: #f3f4f6; border-radius: 12px; overflow: auto; font-size: .85rem; }
+.error { color: #991b1b; background: #fee2e2; }
+
+/* Chunk results */
+.results { margin-top: 8px; }
+.chunk { border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; margin-bottom: 8px; }
+.chunk-header {
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+  background: #f9fafb; border: 0; cursor: pointer; text-align: left; font: inherit;
+  color: #111827;
+}
+.chunk-header:hover { background: #f3f4f6; }
+.chunk-path { font-size: .8rem; font-family: monospace; color: #4b5563; flex: 1; }
+.chunk-symbol { font-size: .8rem; font-weight: 700; color: #6366f1; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chunk-score { font-size: .75rem; font-weight: 700; color: #059669; background: #d1fae5; padding: 2px 8px; border-radius: 999px; }
+.chunk-toggle { font-size: .7rem; color: #9ca3af; }
+.chunk-code { margin: 0; border-radius: 0; border-top: 1px solid #e5e7eb; max-height: 320px; }
+
+/* Answer */
+.answer-box { margin-top: 8px; }
+.answer {
+  white-space: pre-wrap; word-break: break-word; line-height: 1.7;
+  padding: 16px; background: #f0fdf4; border: 1px solid #bbf7d0;
+  border-radius: 12px; min-height: 48px;
+}
+@keyframes blink { 0%, 100% { opacity: 1 } 50% { opacity: 0 } }
+.cursor { animation: blink 1s step-start infinite; color: #6366f1; }
