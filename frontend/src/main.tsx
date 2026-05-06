@@ -2,13 +2,10 @@ import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 
-const API = 'http://localhost:8000';
-
-// ── Types ────────────────────────────────────────────────────────────────────
+const API = 'https://abd-452-codebase-assistant-api.hf.space';
 
 type IngestResult = {
   repo_id: string;
-  repo_path: string;
   files_seen: number;
   chunks_written: number;
 };
@@ -25,11 +22,11 @@ type Chunk = {
   similarity: number;
 };
 
-// ── Ingest section ───────────────────────────────────────────────────────────
-
 function IngestSection() {
-  const [repoId, setRepoId] = useState('my-repo');
-  const [repoPath, setRepoPath] = useState('/absolute/path/to/repo');
+  const [repoId, setRepoId] = useState('');
+  const [inputType, setInputType] = useState<'url' | 'path'>('url');
+  const [repoUrl, setRepoUrl] = useState('');
+  const [repoPath, setRepoPath] = useState('');
   const [clean, setClean] = useState(true);
   const [result, setResult] = useState<IngestResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -40,10 +37,14 @@ function IngestSection() {
     setError(null);
     setResult(null);
     try {
+      const body: Record<string, unknown> = { repo_id: repoId, clean };
+      if (inputType === 'url') body.repo_url = repoUrl;
+      else body.repo_path = repoPath;
+
       const res = await fetch(`${API}/ingest`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ repo_id: repoId, repo_path: repoPath, clean }),
+        body: JSON.stringify(body),
       });
       if (!res.ok) throw new Error(await res.text());
       setResult(await res.json());
@@ -58,31 +59,73 @@ function IngestSection() {
     <section className="card">
       <p className="eyebrow">Step 1</p>
       <h1>Ingest a repository</h1>
+
       <label>
-        Repo ID
-        <input value={repoId} onChange={e => setRepoId(e.target.value)} />
+        Project name
+        <input
+          value={repoId}
+          onChange={e => setRepoId(e.target.value)}
+          placeholder="e.g. my-project"
+        />
       </label>
-      <label>
-        Local repo path
-        <input value={repoPath} onChange={e => setRepoPath(e.target.value)} />
-      </label>
+
+      <div className="toggle-row">
+        <button
+          className={`toggle-btn ${inputType === 'url' ? 'active' : ''}`}
+          onClick={() => setInputType('url')}
+        >
+          GitHub URL
+        </button>
+        <button
+          className={`toggle-btn ${inputType === 'path' ? 'active' : ''}`}
+          onClick={() => setInputType('path')}
+        >
+          Local path
+        </button>
+      </div>
+
+      {inputType === 'url' ? (
+        <label>
+          GitHub repository URL
+          <input
+            value={repoUrl}
+            onChange={e => setRepoUrl(e.target.value)}
+            placeholder="https://github.com/username/repository"
+          />
+        </label>
+      ) : (
+        <label>
+          Local repo path
+          <input
+            value={repoPath}
+            onChange={e => setRepoPath(e.target.value)}
+            placeholder="C:\Users\you\projects\my-repo"
+          />
+        </label>
+      )}
+
       <label className="row">
         <input type="checkbox" checked={clean} onChange={e => setClean(e.target.checked)} />
-        Clean existing chunks
+        Replace existing data for this project
       </label>
-      <button onClick={ingest} disabled={loading}>
+
+      <button onClick={ingest} disabled={loading || !repoId.trim()}>
         {loading ? 'Ingesting…' : 'Start ingestion'}
       </button>
+
       {error && <pre className="error">{error}</pre>}
-      {result && <pre>{JSON.stringify(result, null, 2)}</pre>}
+      {result && (
+        <div className="success-box">
+          <p>Ingestion complete</p>
+          <span>{result.files_seen} files · {result.chunks_written} chunks indexed</span>
+        </div>
+      )}
     </section>
   );
 }
 
-// ── Query section ────────────────────────────────────────────────────────────
-
 function QuerySection() {
-  const [repoId, setRepoId] = useState('my-repo');
+  const [repoId, setRepoId] = useState('');
   const [query, setQuery] = useState('');
   const [chunks, setChunks] = useState<Chunk[]>([]);
   const [answer, setAnswer] = useState('');
@@ -121,7 +164,6 @@ function QuerySection() {
         for (const part of parts) {
           if (!part.startsWith('data: ')) continue;
           const event = JSON.parse(part.slice(6));
-
           if (event.type === 'chunks') setChunks(event.chunks);
           if (event.type === 'token') setAnswer(prev => prev + event.text);
           if (event.type === 'error') setError(event.message);
@@ -143,10 +185,16 @@ function QuerySection() {
     <section className="card">
       <p className="eyebrow">Step 2</p>
       <h1>Ask about your code</h1>
+
       <label>
-        Repo ID
-        <input value={repoId} onChange={e => setRepoId(e.target.value)} />
+        Project name
+        <input
+          value={repoId}
+          onChange={e => setRepoId(e.target.value)}
+          placeholder="e.g. my-project"
+        />
       </label>
+
       <label>
         Question
         <textarea
@@ -154,11 +202,12 @@ function QuerySection() {
           value={query}
           onChange={e => setQuery(e.target.value)}
           onKeyDown={handleKey}
-          placeholder="e.g. How does the ingestion pipeline work? (Ctrl+Enter to submit)"
+          placeholder="e.g. How does authentication work? (Ctrl+Enter to submit)"
           rows={3}
         />
       </label>
-      <button onClick={ask} disabled={loading || !query.trim()}>
+
+      <button onClick={ask} disabled={loading || !query.trim() || !repoId.trim()}>
         {loading ? 'Searching…' : 'Ask'}
       </button>
 
@@ -166,7 +215,7 @@ function QuerySection() {
 
       {chunks.length > 0 && (
         <div className="results">
-          <h2>Matching code ({chunks.length})</h2>
+          <h2>Relevant code ({chunks.length})</h2>
           {chunks.map(c => (
             <div key={c.id} className="chunk">
               <button
@@ -199,11 +248,13 @@ function QuerySection() {
   );
 }
 
-// ── App ──────────────────────────────────────────────────────────────────────
-
 function App() {
   return (
     <main className="page">
+      <header className="header">
+        <h1 className="logo">Codebase Assistant</h1>
+        <p className="subtitle">Ask questions about any GitHub repository in plain English</p>
+      </header>
       <div className="stack">
         <IngestSection />
         <QuerySection />
