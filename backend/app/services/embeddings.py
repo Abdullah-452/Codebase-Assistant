@@ -11,13 +11,13 @@ class CodeBertEmbedder:
             "Authorization": f"Bearer {settings.hf_api_token}",
             "Content-Type": "application/json",
         }
-        self._api_url = f"https://api-inference.huggingface.co/models/{self._model}"
+        self._api_url = f"https://router.huggingface.co/hf-inference/models/{self._model}/pipeline/feature-extraction"
 
     def embed_batch(self, texts: list[str], batch_size: int = 8) -> list[list[float]]:
         vectors: list[list[float]] = []
         for i in range(0, len(texts), batch_size):
             batch = texts[i:i + batch_size]
-            with httpx.Client(timeout=30) as client:
+            with httpx.Client(timeout=60) as client:
                 response = client.post(
                     self._api_url,
                     headers=self._headers,
@@ -26,7 +26,6 @@ class CodeBertEmbedder:
                 response.raise_for_status()
                 result = response.json()
 
-            # result is list of embeddings, each embedding may be [1, hidden] or [hidden]
             for item in result:
                 arr = np.array(item, dtype=np.float32)
                 if arr.ndim == 2:

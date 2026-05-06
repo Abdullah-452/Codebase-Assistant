@@ -1,3 +1,4 @@
+import json
 import numpy as np
 from psycopg.rows import dict_row
 from pgvector.psycopg import register_vector
@@ -21,7 +22,7 @@ class PgVectorStore:
                 chunk.start_line,
                 chunk.end_line,
                 chunk.content,
-                chunk.metadata,
+                json.dumps(chunk.metadata),
                 embedding,
             )
             for chunk, embedding in zip(chunks, embeddings)
